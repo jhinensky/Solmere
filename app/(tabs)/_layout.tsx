@@ -1,10 +1,9 @@
-import { Tabs } from 'expo-router';
-import React from 'react';
 import { HapticTab } from '@/components/HapticTab';
 import { IconSymbol } from '@/components/ui/IconSymbol';
+import { Tabs } from 'expo-router';
+import React from 'react';
 
 export default function TabLayout() {
-
   return (
       <Tabs
         screenOptions={{
@@ -45,7 +44,7 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="me"
+        name="auth"
         options={{
           title: 'Profile',
           tabBarIcon: ({ color }) => <IconSymbol size={26} name="person.fill" color={color} />

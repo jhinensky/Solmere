@@ -3,9 +3,11 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar'; // adjust top bar with battery/time
 import { StyleSheet, View } from 'react-native';
 import 'react-native-reanimated';
-
+import NetworkComponent from '../components/NetworkComponent';
 
 import { SkillsProvider } from '../context/skillsContext';
+
+import AuthProvider from '../context/AuthContext';
 
 
 export default function RootLayout() {
@@ -20,21 +22,25 @@ export default function RootLayout() {
   }
   
   return (
+     <AuthProvider>
 
         <SkillsProvider>
 
     <View style={styles.container}>
+      <NetworkComponent />
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="newSkill" options={{ headerShown: false }} />
         <Stack.Screen name="editSkill" options={{ headerShown: false }} />
         <Stack.Screen name="focus" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />
+        <Stack.Screen name="Settings" options={{ headerShown: false }} />
       </Stack>
       <StatusBar style="auto" />
     </View>
 
         </SkillsProvider>
+    </AuthProvider>
 
 
   );

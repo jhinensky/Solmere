@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
+import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 interface SkillActionsModalProps {
   visible: boolean;
@@ -7,7 +7,8 @@ interface SkillActionsModalProps {
     id: string;
     name: string;
     note: string;
-    goalHours: number; // Only one goal property needed
+    goalHours: number;
+    color?: string; // Added color property
     verifiedHours?: number;
     manualHours?: number;
   };
@@ -25,11 +26,20 @@ export const SkillActionsModal = ({
   onManualHours,
   onDelete,
 }: SkillActionsModalProps) => {
+  
+  const formatHours = (hours: number) => {
+    const wholeHours = Math.floor(hours);
+    const minutes = Math.round((hours - wholeHours) * 60);
+    return `${wholeHours}h:${minutes}m`;
+  };
+
   // Calculate total hours if available
   const totalHours = (skill.verifiedHours || 0) + (skill.manualHours || 0);
   
-  // Calculate progress percentage
-  const progressPercentage = skill.goalHours > 0 ? Math.min((totalHours / skill.goalHours) * 100, 100) : 0;
+  // Calculate progress percentage (capped at 100%)
+  const progressPercentage = skill.goalHours > 0 
+    ? Math.min((totalHours / skill.goalHours) * 100, 100) 
+    : 0;
 
   return (
     <Modal
@@ -38,23 +48,24 @@ export const SkillActionsModal = ({
       animationType="slide"
       onRequestClose={onClose}
     >
+      {/* Clickable overlay that closes the modal */}
       <TouchableOpacity 
         style={styles.modalOverlay} 
         activeOpacity={1} 
         onPress={onClose}
       >
+        {/* Main modal content */}
         <View style={styles.modalContainer}>
-          <TouchableOpacity 
-            style={styles.dragHandle}
-            activeOpacity={1}
-          >
+          {/* Draggable handle indicator */}
+          <TouchableOpacity style={styles.dragHandle} activeOpacity={1}>
             <View style={styles.dragHandleIndicator} />
           </TouchableOpacity>
           
+          {/* Skill information section */}
           <View style={styles.skillInfoContainer}>
             <Text style={styles.skillName}>{skill.name}</Text>
             
-            {/* Goal Display */}
+            {/* Only show goal progress if goal is set */}
             {skill.goalHours > 0 && (
               <View style={styles.goalContainer}>
                 <Text style={styles.goalLabel}>Goal Progress</Text>
@@ -63,26 +74,30 @@ export const SkillActionsModal = ({
                     <View 
                       style={[
                         styles.goalProgressFill, 
-                        { width: `${progressPercentage}%` }
+                        { 
+                          width: `${progressPercentage}%`,
+                          backgroundColor: skill.color || '#f47c30' // Fallback to orange
+                        }
                       ]} 
                     />
                   </View>
                   <Text style={styles.goalProgressText}>
-                    {totalHours.toFixed(1)}h / {skill.goalHours}h
+                    {formatHours(totalHours)} / {formatHours(skill.goalHours)}
                   </Text>
                 </View>
               </View>
             )}
             
-            {/* Note Display */}
-            {skill.note ? (
+            {/* Only show note if it exists */}
+            {skill.note && (
               <View style={styles.noteContainer}>
                 <Text style={styles.noteLabel}>Note</Text>
                 <Text style={styles.skillNote}>{skill.note}</Text>
               </View>
-            ) : null}
+            )}
           </View>
 
+          {/* Action buttons */}
           <View style={styles.actionsContainer}>
             <TouchableOpacity 
               style={styles.actionButton}
@@ -169,7 +184,6 @@ const styles = StyleSheet.create({
   },
   goalProgressFill: {
     height: '100%',
-    backgroundColor: '#f47c30',
     borderRadius: 4,
   },
   goalProgressText: {
@@ -177,11 +191,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
     minWidth: 60,
-  },
-  goalPercentage: {
-    color: '#f47c30',
-    fontSize: 12,
-    fontWeight: '600',
   },
   noteContainer: {
     marginBottom: 10,

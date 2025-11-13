@@ -1,12 +1,13 @@
+// screens/skills/EditSkillScreen.tsx
+import { useSkills } from '@/context/skillsContext';
 import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useState } from 'react';
 import {
   Alert, Keyboard, Text as RNText, ScrollView, StyleSheet,
   Switch, Text, TextInput,
   TouchableOpacity, TouchableWithoutFeedback, View
 } from 'react-native';
-import { useSkills } from '../context/skillsContext';
 
 const getDynamicStyles = (selectedColor: string) => ({
   selectedBackground: { backgroundColor: selectedColor },
@@ -16,49 +17,62 @@ const getDynamicStyles = (selectedColor: string) => ({
 });
 
 const COLORS = [
-  // Original colors (slightly adjusted for better contrast)
-  '#ff7e1d', // Vibrant orange
-  '#f4313f', // Strong red
-  '#feacd5', // Soft pink
-  '#32aaff', // Bright sky blue
-  '#00a452', // Emerald green
-  '#ffce00', // Golden yellow
-  '#8251a8', // Royal purple
-  
-  // New additions
-  '#8b572a', // Chocolate brown
-  '#d0021b', // Crimson
-  '#eb1478', // Hot pink
-  '#417505', // Forest green
-    '#ff9500', // Tangerine
-  '#6a3cb5', // Electric purple
-
+  '#ff7e1d', '#f4313f', '#feacd5', '#32aaff', '#00a452', '#ffce00', '#8251a8',
+  '#8b572a', '#d0021b', '#eb1478', '#417505', '#ff9500', '#6a3cb5',
 ];
-export default function Newskill() {
+
+export default function EditSkillScreen() {
+  const { skillId } = useLocalSearchParams();
+  const { skills, updateSkill } = useSkills();
   const router = useRouter();
-  const [textWidth, setTextWidth] = useState(40);
-  const handlePressWithHaptic = (callback: () => void) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    callback();
-  };
   
-  // Changed to number instead of string for consistency
+  // Find the skill to edit
+  const skillToEdit = skills.find(skill => skill.id === skillId);
+  
+  const [textWidth, setTextWidth] = useState(40);
   const [selectedHour, setSelectedHour] = useState<number>(1);
   const [customHourInput, setCustomHourInput] = useState<string>('');
   const [showCustomInput, setShowCustomInput] = useState(false);
   const [frequencyUnit, setFrequencyUnit] = useState('Daily');
-  const frequencyOptions = ['Daily', 'Weekly', 'Monthly']; // Fixed 'Montly' typo
   const [selectedDays, setSelectedDays] = useState<string[]>([]);
   const [selectedColor, setSelectedColor] = useState('#ff7e1d');
   const [note, setNote] = useState('');
   const [reminderEnabled, setReminderEnabled] = useState(true);
+  const [skillName, setSkillName] = useState('');
+  const [updating, setUpdating] = useState(false);
+
+  const frequencyOptions = ['Daily', 'Weekly', 'Monthly'];
   const dynamicStyles = getDynamicStyles(selectedColor);
 
-  const { addSkill } = useSkills();
-  const [skillName, setskillName] = useState('');
-  const [creating, setCreating] = useState(false);
+  // Pre-populate form with existing skill data
+  useEffect(() => {
+    if (skillToEdit) {
+      setSkillName(skillToEdit.name);
+      setSelectedColor(skillToEdit.color);
+      setSelectedHour(skillToEdit.goalHours || 1);
+      setFrequencyUnit(skillToEdit.frequency || 'Daily');
+      setSelectedDays(skillToEdit.selectedDays || []);
+      setNote(skillToEdit.note || '');
+      setReminderEnabled(skillToEdit.reminderEnabled ?? true);
+    }
+  }, [skillToEdit]);
 
-  const handleCreateskill = async () => {
+  const handlePressWithHaptic = (callback: () => void) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    callback();
+  };
+
+  if (!skillToEdit) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.centeredContainer}>
+          <Text style={styles.errorText}>Skill not found</Text>
+        </View>
+      </View>
+    );
+  }
+
+  const handleUpdateSkill = async () => {
     // Validation
     if (!skillName.trim()) {
       Alert.alert('Error', 'Please enter a skill name');
@@ -70,31 +84,26 @@ export default function Newskill() {
       return;
     }
 
-    // Validate goal hours
     if (!selectedHour || selectedHour <= 0) {
       Alert.alert('Error', 'Please select a valid goal');
       return;
     }
 
     try {
-      setCreating(true);
+      setUpdating(true);
       
-      const skillData = {
+      const updatedSkillData = {
+        ...skillToEdit,
         name: skillName.trim(),
-        goalHours: selectedHour, // This is now consistently a number
+        goalHours: selectedHour,
         frequency: frequencyUnit as 'Daily' | 'Weekly' | 'Monthly',
         selectedDays: frequencyUnit === 'Weekly' ? selectedDays : undefined,
         color: selectedColor,
         note: note.trim(),
         reminderEnabled,
-        verifiedHours: 0, // Add this
-        manualHours: 0    // Add this
       };
 
-      console.log('Creating skill with data:', skillData); // Debug log
-      
-      await addSkill(skillData);
-      console.log('Skill created successfully');
+      await updateSkill(skillToEdit.id, updatedSkillData);
       
       // Success feedback
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
@@ -104,10 +113,10 @@ export default function Newskill() {
       router.replace('/');
       
     } catch (error) {
-      console.error('Error creating skill:', error);
-      Alert.alert('Error', 'Failed to create skill. Please try again.');
+      console.error('Error updating skill:', error);
+      Alert.alert('Error', 'Failed to update skill. Please try again.');
     } finally {
-      setCreating(false);
+      setUpdating(false);
     }
   };
 
@@ -161,7 +170,7 @@ export default function Newskill() {
             placeholder="ex) Singing"
             placeholderTextColor="#aaa"
             value={skillName}
-            onChangeText={setskillName}
+            onChangeText={setSkillName}
             maxLength={50}
           />
 
@@ -212,7 +221,6 @@ export default function Newskill() {
               </View>
             )}
             
-            {/* Display current selection */}
             <View style={styles.currentSelection}>
               <Text style={styles.currentSelectionText}>
                 Current Goal: {selectedHour}h
@@ -319,12 +327,12 @@ export default function Newskill() {
       </ScrollView>
 
       <TouchableOpacity 
-        style={[styles.done, dynamicStyles.selectedBackground, creating && styles.doneDisabled]} 
-        onPress={handleCreateskill}
-        disabled={creating}
+        style={[styles.done, dynamicStyles.selectedBackground, updating && styles.doneDisabled]} 
+        onPress={handleUpdateSkill}
+        disabled={updating}
       >
         <Text style={styles.doneText}>
-          {creating ? 'Creating...' : 'Create Habit'}
+          {updating ? 'Updating...' : 'Update Skill'}
         </Text>
       </TouchableOpacity>
     </View>
@@ -336,6 +344,16 @@ const styles = StyleSheet.create({
     flex: 1, 
     backgroundColor: '#040726', 
     padding: 20 
+  },
+  centeredContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorText: {
+    color: '#e6f0ff',
+    fontSize: 18,
+    textAlign: 'center',
   },
   scrollContainer: {
     paddingBottom: 100,

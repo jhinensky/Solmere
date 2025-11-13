@@ -17,5 +17,6 @@ export const quotes = [ "The best way to predict the future is to invent it.",
     "Become obsessed with your potential.",
     "Remember that the reason you're doing this is to make your life better.",
     "You don't have to be extreme. Just consistent.",
-                "By the time you read this we hope @Jhinensky's has released his album.",
+                "Has @Jhinensky's released his album yet?",
+    "Be vicious and tender",
 ];

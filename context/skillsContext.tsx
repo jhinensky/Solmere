@@ -11,7 +11,7 @@ export interface SkillProgress {
   hoursRemaining: number;
   color: string;
 }
-
+  
 export interface StatusBarData {
   totalSkills: number;
   totalHoursPracticed: number;

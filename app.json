@@ -1,21 +1,23 @@
 {
   "expo": {
-    "name": "inTouch",
-    "slug": "inTouch",
+    "name": "solmere",
+    "slug": "solmere",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "intouch",
+    "scheme": "solmere",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.galaxies.solmere"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
+      "package": "com.galaxies.solmere",
       "edgeToEdgeEnabled": true
     },
     "web": {
@@ -32,6 +34,14 @@
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
+        }
+      ],
+      [
+        "expo-build-properties", 
+        {
+          "ios": { 
+            "useFrameworks": "static"
+          }
         }
       ]
     ],

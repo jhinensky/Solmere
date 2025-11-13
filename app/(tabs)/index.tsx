@@ -1,18 +1,18 @@
-import React, { useMemo, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, Alert } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useSkills } from '../../context/skillsContext';
-import { 
-  getLevelDataByHours, 
-  getNextLevel, 
-  getProgressToNextLevel,
-  getHoursToNextLevel,
-} from '../../utils/levels';
+import React, { useMemo, useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import * as Progress from 'react-native-progress';
 import { quotes } from '../../assets/quotes';
-import { SkillActionsModal } from '../SkillActionsModal';
+import { useSkills } from '../../context/skillsContext';
+import {
+  getHoursToNextLevel,
+  getLevelDataByHours,
+  getNextLevel,
+  getProgressToNextLevel,
+} from '../../utils/levels';
 import { Skill } from '../../utils/skillStorage';
+import { SkillActionsModal } from '../skillHelpers/SkillActionsModal';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -21,10 +21,11 @@ export default function HomeScreen() {
     loading, 
     deleteSkill, 
     addManualHours, 
-    getTodaysHours 
+    getTodaysHours,
+    getTotalHours
   } = useSkills();
   
-  // Does calculations on a memo as opposed to doing it on every render r
+  // Does calculations on a memo as opposed to doing it on every render 
   const dailyQuote = useMemo(() => {
     const randomIndex = Math.floor(Math.random() * quotes.length);
     return quotes[randomIndex];
@@ -37,11 +38,6 @@ export default function HomeScreen() {
   const [manualHoursVisible, setManualHoursVisible] = useState(false);
   const [manInputHours, setManInputHours] = useState('');
   const [manInputMinutes, setManInputMinutes] = useState('');
-
-  // total hours calculation
-  const getTotalHours = (skill: Skill): number => {
-    return skill.verifiedHours + skill.manualHours;
-  };
 
   // Helper functions - Updated for new level system
   const getProgressToNextLevelFixed = (hoursPracticed: number): number => {
@@ -70,7 +66,7 @@ export default function HomeScreen() {
     const minutes = totalMinutes % 60;
 
     if (hours > 0 && minutes > 0) {
-      return `${hours}h ${minutes}m`;
+      return `${hours}h:${minutes}m`;
     } else if (hours > 0) {
       return `${hours}h`;
     } else if (minutes > 0) {
@@ -91,8 +87,8 @@ export default function HomeScreen() {
     return `${seconds}s`;
   };
 
-  const handleHoursPress = (skillId: string) => {
-    router.push(`../focus?skillId=${skillId}`);
+  const handleFocus = (skillId: string) => {
+    router.push(`../skillHelpers/focus?skillId=${skillId}`);
   };
   
   const handleSkillCardPress = (skillId: string) => {
@@ -104,7 +100,14 @@ export default function HomeScreen() {
   const handleCloseModal = () => makeModalVisible(false);
 
   const handleAddSkill = () => {
-    router.push('../newSkill');
+    router.push('../skillHelpers/newSkill');
+  };
+
+  const handleEdit = () => {
+    if (selectedSkill) {
+      makeModalVisible(false);
+      router.push(`../skillHelpers/editSkill?skillId=${selectedSkill.id}`);
+    }
   };
 
   const handleDeleteSkill = async () => {
@@ -155,8 +158,24 @@ export default function HomeScreen() {
   if (loading) {
     return (
       <View style={styles.container}>
-        <View style={styles.centeredContainer}>
-          <Text style={styles.messageText}>Loading...</Text>
+        {/* Decorative Lines */}
+        <View style={styles.decorativeLines}>
+          <View style={[styles.line, styles.line1]} />
+          <View style={[styles.line, styles.line2]} />
+          <View style={[styles.line, styles.line3]} />
+          <View style={[styles.line, styles.line4]} />
+          <View style={[styles.line, styles.line5]} />
+        </View>
+        
+        {/* Title Container - spans full width over lines */}
+        <View style={styles.titleContainer}>
+          <Text style={styles.titleText}>Solmere</Text>
+        </View>
+        
+        <View style={styles.contentContainer}>
+          <View style={styles.centeredContainer}>
+            <Text style={styles.messageText}>Loading...</Text>
+          </View>
         </View>
       </View>
     );
@@ -166,216 +185,237 @@ export default function HomeScreen() {
   if (skills.length === 0) {
     return (
       <View style={styles.container}>
-        <View style={styles.centeredContainer}>
-          <Text style={styles.messageText}>Action cures anxiety. Tap + to start.</Text>
+        {/* Decorative Lines */}
+        <View style={styles.decorativeLines}>
+          <View style={[styles.line, styles.line1]} />
+          <View style={[styles.line, styles.line2]} />
+          <View style={[styles.line, styles.line3]} />
+          <View style={[styles.line, styles.line4]} />
+          <View style={[styles.line, styles.line5]} />
         </View>
-        <TouchableOpacity style={styles.plusButton} onPress={handleAddSkill}>
-          <Text style={styles.plusText}>＋</Text>
-        </TouchableOpacity>
+        
+        <View style={styles.contentContainer}>
+          <View style={styles.centeredContainer}>
+            <Text style={styles.messageText}>Action cures anxiety. Tap + to start.</Text>
+          </View>
+          
+          {/* Single consistent plus button */}
+          <TouchableOpacity style={styles.plusButtonContainer} onPress={handleAddSkill}>
+            <LinearGradient
+              colors={['#FFD700', '#ff7e1d', '#FFD700']}
+              style={styles.sun}
+            >
+              <View style={styles.sunCore} />
+              <Text style={[styles.plusText, { position: 'absolute' }]}>＋</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
 
   return (
     <View style={styles.container}>
-      {/* Quote Section */}
-      <View style={styles.quoteSection}>
-        <Text style={styles.quoteText}>{dailyQuote}</Text>
+      <View style={styles.decorativeLines}>
+        <View style={styles.quoteSun} />
+        <View style={[styles.line, styles.line1]} />
+        <View style={[styles.line, styles.line2]} />
+        <View style={[styles.line, styles.line3]} />
+        <View style={[styles.line, styles.line4]} />
+        <View style={[styles.line, styles.line5]} />
       </View>
 
-      {/* Skills List */}
-      <ScrollView contentContainerStyle={styles.skillsContainer}>
-        {skills.map((skill) => {
-          // FIXED: Use our proper calculation functions
-          const totalHours = getTotalHours(skill);
-          const currentLevelData = getLevelDataByHours(totalHours);
-          const nextLevelData = getNextLevel(currentLevelData.level);
-          const progress = getProgressToNextLevelFixed(totalHours);
-          const timeRemaining = getHoursRemainingFixed(totalHours);
-          
-          // Daily quota calculations
-          const todaysHours = getActualTodaysHours(skill);
+      <View style={styles.titleContainer}>
+        <Text style={styles.titleText}>Solmere</Text>
+      </View>
 
-          console.log(`Skill: ${skill.name}`);
-          console.log(`- Verified: ${skill.verifiedHours}, Manual: ${skill.manualHours}`);
-          console.log(`- Total calculated: ${totalHours}`);
-          console.log(`- Level: ${currentLevelData.level} (${currentLevelData.title})`);
+      <View style={styles.contentContainer}>
+        <ScrollView contentContainerStyle={styles.skillsContainer} showsVerticalScrollIndicator={false}>
 
-          return (
-            <TouchableOpacity 
-              key={skill.id} 
-              onPress={() => handleSkillCardPress(skill.id)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.skillBox, { backgroundColor: "#101340" }]}>
-                {/* Skill Info */}
-                <View style={styles.skillHeader}>
-                  <View style={styles.skillInfo}>
-                    <Text style={styles.skillTitle}>{skill.name}</Text>
-                    <Text style={styles.skillDescription}>
-                      <Text style={styles.totalHours}>{formatHours(totalHours)}</Text>
-                      <Text style={[styles.levelTitle, { color: skill.color }]}>
-                        {' • '}{currentLevelData.title}
+          <View style={styles.quoteSection}>
+            <Text style={styles.quoteText}>{dailyQuote}</Text>
+          </View>
+
+          {skills.map((skill) => {
+            const totalHours = getTotalHours(skill);
+            const currentLevelData = getLevelDataByHours(totalHours);
+            const nextLevelData = getNextLevel(currentLevelData.level);
+            const progress = getProgressToNextLevelFixed(totalHours);
+            const timeRemaining = getHoursRemainingFixed(totalHours);
+            const todaysHours = getActualTodaysHours(skill);
+
+            console.log(`Skill: ${skill.name}`);
+            console.log(`- Verified: ${skill.verifiedHours}, Manual: ${skill.manualHours}`);
+            console.log(`- Total calculated: ${totalHours}`);
+            console.log(`- Level: ${currentLevelData.level} (${currentLevelData.title})`);
+
+            return (
+              <TouchableOpacity 
+                key={skill.id} 
+                onPress={() => handleSkillCardPress(skill.id)}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.skillBox, { backgroundColor: "#101340" }]}>
+                  <View style={styles.skillHeader}>
+                    <View style={styles.skillInfo}>
+                      <Text style={styles.skillTitle}>{skill.name}</Text>
+                      <Text style={styles.skillDescription}>
+                        <Text style={styles.totalHours}>{formatHours(totalHours)}</Text>
+                        <Text style={[styles.levelTitle, { color: skill.color }]}>
+                          {' • '}{currentLevelData.title}
+                        </Text>
                       </Text>
+                      <View style={styles.hoursBreakdown}>
+                        <Text style={styles.hoursBreakdownText}>
+                          Verified: {formatHours(skill.verifiedHours)} • Manual: {formatHours(skill.manualHours)}
+                        </Text>
+                      </View>
+                    </View>
+
+                    <TouchableOpacity 
+                      style={[styles.hoursButton, { backgroundColor: skill.color }]}
+                      onPress={(e) => {
+                        e.stopPropagation();
+                        handleFocus(skill.id);
+                      }}
+                      activeOpacity={0.7}
+                    >                    
+                      <Text style={styles.FocusText}>FOCUS</Text>
+                      {skill.goalHours && skill.goalHours > 0 ? (
+                        <>
+                          <Text style={styles.hoursTop}>
+                            {formatHours(todaysHours)}
+                          </Text>
+                          <View style={styles.divider} />
+                          <Text style={styles.hoursTop}>
+                            {formatHours(skill.goalHours)}
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          {/* No daily goal set - just show total hours */}
+                          <Text style={styles.hoursTop}>{formatHours(totalHours)}</Text>
+                          <View style={styles.divider} />
+                          <Text style={styles.hoursBottom}>total</Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Level Info */}
+                  <View style={styles.levelRow}>
+                    <Text style={styles.levelText}>
+                      Lv.{currentLevelData.level} {currentLevelData.title}
                     </Text>
-                    <View style={styles.hoursBreakdown}>
-                      <Text style={styles.hoursBreakdownText}>
-                        Verified: {formatHours(skill.verifiedHours)} • Manual: {formatHours(skill.manualHours)}
-                      </Text>
-                    </View>
+                    <Text style={styles.levelText}>
+                      {nextLevelData ? `Lv.${nextLevelData.level} ${nextLevelData.title}` : 'MAX LEVEL'}
+                    </Text>
                   </View>
 
-                  {/* FIXED: Hours Display with proper daily quota logic */}
-                  <TouchableOpacity 
-                    style={[styles.hoursButton, { backgroundColor: skill.color }]}
-                    onPress={(e) => {
-                      e.stopPropagation();
-                      handleHoursPress(skill.id);
-                    }}
-                    activeOpacity={0.7}
-                  >                    
-                    <Text style={styles.FocusText}>FOCUS</Text>
-                    {skill.goalHours && skill.goalHours > 0 ? (
-                      <>
-                        {/* TOP: Hours left to reach TODAY'S goal */}
-                        <Text style={styles.hoursTop}>
-                          {formatHours(todaysHours)}
+                  {/* Level Progress Bar */}
+                  <View style={styles.progressWrapper}>
+                    <View style={styles.progressContainer}>
+                      <Progress.Bar
+                        progress={progress}
+                        width={290}
+                        color={skill.color }
+                        unfilledColor="#3C4671"
+                        borderWidth={0}
+                        height={16}
+                        borderRadius={8}
+                      />
+                      <View style={styles.progressOverlay}>
+                        <Text style={styles.progressText}>
+                          {Math.round(progress * 100)}%
                         </Text>
-                        <View style={styles.divider} />
-                        {/* BOTTOM: Today's progress vs daily goal */}
-                        <Text style={styles.hoursTop}>
-                          {formatHours(skill.goalHours)}
+                        <Text style={styles.progressText}>
+                          {formatTimeLeft(timeRemaining)} left
                         </Text>
-                      </>
-                    ) : (
-                      <>
-                        {/* No daily goal set - just show total hours */}
-                        <Text style={styles.hoursTop}>{formatHours(totalHours)}</Text>
-                        <View style={styles.divider} />
-                        <Text style={styles.hoursBottom}>total</Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-                </View>
-
-                {/* Level Info */}
-                <View style={styles.levelRow}>
-                  <Text style={styles.levelText}>
-                    Lv.{currentLevelData.level} {currentLevelData.title}
-                  </Text>
-                  <Text style={styles.levelText}>
-                    {nextLevelData ? `Lv.${nextLevelData.level} ${nextLevelData.title}` : 'MAX LEVEL'}
-                  </Text>
-                </View>
-
-                {/* Level Progress Bar */}
-                <View style={styles.progressWrapper}>
-                  <View style={styles.progressContainer}>
-                    <Progress.Bar
-                      progress={progress}
-                      width={318}
-                      color={skill.color }
-                      unfilledColor="#3C4671"
-                      borderWidth={0}
-                      height={16}
-                      borderRadius={8}
-                    />
-                    <View style={styles.progressOverlay}>
-                      <Text style={styles.progressText}>
-                        {Math.round(progress * 100)}%
-                      </Text>
-                      <Text style={styles.progressText}>
-                        {formatTimeLeft(timeRemaining)} left
-                      </Text>
+                      </View>
                     </View>
                   </View>
                 </View>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-
-      {selectedSkill && (
-        <SkillActionsModal
-          visible={modalVisible}
-          skill={{
-            ...selectedSkill,
-            goalHours: selectedSkill.goalHours || 0,
-          }}
-          onClose={handleCloseModal}
-          onEdit={() => {
-            makeModalVisible(false);
-            router.push(`../editSkill?skillId=${selectedSkill.id}`);
-          }}
-          onManualHours={handleManualHours}
-          onDelete={handleDeleteSkill}
-        />
-      )}
-
-      {/* Manual Hours Modal */}
-      {manualHoursVisible && selectedSkill && (
-        <View style={styles.manualHoursOverlay}>
-          <View style={styles.manualHoursModal}>
-            <Text style={styles.manualHoursTitle}>Manual Entry</Text>
-            <Text style={styles.manualHoursSubtitle}>{selectedSkill.name}</Text>
-            
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={styles.hoursInput}
-                value={manInputHours}
-                onChangeText={setManInputHours}
-                placeholder="00"
-                placeholderTextColor="#666"
-                keyboardType="number-pad"
-              />
-              <Text style={styles.hoursLabel}>hours</Text>
-
-              <TextInput
-                style={[styles.hoursInput, { marginLeft: 12 }]}
-                value={manInputMinutes}
-                onChangeText={setManInputMinutes}
-                placeholder="00"
-                placeholderTextColor="#666"
-                keyboardType="number-pad"
-              />
-              <Text style={styles.hoursLabel}>minutes</Text>
-            </View>
-
-            <View style={styles.manualHoursButtons}>
-              <TouchableOpacity 
-                style={styles.cancelManualButton}
-                onPress={() => {
-                  setManualHoursVisible(false);
-                  setManInputHours('');
-                  setManInputMinutes('');
-                }}
-              >
-                <Text style={styles.cancelManualText}>Cancel</Text>
               </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {selectedSkill && (
+          <SkillActionsModal
+            visible={modalVisible}
+            skill={{
+              ...selectedSkill,
+              goalHours: selectedSkill.goalHours || 0,
+            }}
+            onClose={handleCloseModal}
+            onEdit={handleEdit}
+            onManualHours={handleManualHours}
+            onDelete={handleDeleteSkill}
+          />
+        )}
+
+        {/* Manual Hours Modal */}
+        {manualHoursVisible && selectedSkill && (
+          <View style={styles.manualHoursOverlay}>
+            <View style={styles.manualHoursModal}>
+              <Text style={styles.manualHoursTitle}>Manual Entry</Text>
+              <Text style={styles.manualHoursSubtitle}>{selectedSkill.name}</Text>
               
-              <TouchableOpacity 
-                style={styles.addManualButton}
-                onPress={handleAddManualHours}
-              >
-                <Text style={styles.addManualText}>Add Entry</Text>
-              </TouchableOpacity>
+              <View style={styles.inputContainer}>
+                <TextInput
+                  style={styles.hoursInput}
+                  value={manInputHours}
+                  onChangeText={setManInputHours}
+                  placeholder="00"
+                  placeholderTextColor="#666"
+                  keyboardType="number-pad"
+                />
+                <Text style={styles.hoursLabel}>hours</Text>
+
+                <TextInput
+                  style={[styles.hoursInput, { marginLeft: 12 }]}
+                  value={manInputMinutes}
+                  onChangeText={setManInputMinutes}
+                  placeholder="00"
+                  placeholderTextColor="#666"
+                  keyboardType="number-pad"
+                />
+                <Text style={styles.hoursLabel}>minutes</Text>
+              </View>
+
+              <View style={styles.manualHoursButtons}>
+                <TouchableOpacity 
+                  style={styles.cancelManualButton}
+                  onPress={() => {
+                    setManualHoursVisible(false);
+                    setManInputHours('');
+                    setManInputMinutes('');
+                  }}
+                >
+                  <Text style={styles.cancelManualText}>Cancel</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity 
+                  style={styles.addManualButton}
+                  onPress={handleAddManualHours}
+                >
+                  <Text style={styles.addManualText}>Add Entry</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
-      )}
+        )}
 
-      {/* Add Button with Gradient */}
-      <TouchableOpacity style={styles.plusButtonContainer} onPress={handleAddSkill}>
-        <LinearGradient
-          colors={['#e6f0ff', '#040726', '#040726', '#e6f0ff']}
-          start={{ x: 1, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.plusButton}
-        >
-          <Text style={styles.plusText}>＋</Text>
-        </LinearGradient>
-      </TouchableOpacity>
+        <TouchableOpacity style={styles.plusButtonContainer} onPress={handleAddSkill}>
+          <LinearGradient
+            colors={['#FFD700', '#ff7e1d', '#FFD700']}
+            style={styles.sun}
+          >
+            <View style={styles.sunCore} />
+            <Text style={[styles.plusText, { position: 'absolute' }]}>＋</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -384,15 +424,100 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#040726',
+    flexDirection: 'row', 
+  },
+  
+  decorativeLines: {
+    position: 'absolute',
+    left: 0,
+    top: 100, 
+    bottom: 0,
+    width: 25,
+    zIndex: 0,
+  },
+  line: {
+    position: 'absolute',
+    width: 3,
+    borderRadius: 1.5,
+  },
+  line1: {
+    backgroundColor: '#1a0033',
+    height: '100%',
+    left: 2,
+  },
+  line2: {
+    backgroundColor: '#4a0e4e',
+    height: '90%',
+    top: '0%',
+    left: 7,
+  },
+  line3: {
+    backgroundColor: '#8b2635',
+    height: '80%',
+    top: '0%',
+    left: 12,
+  },
+  line4: {
+    backgroundColor: '#d2691e',
+    height: '70%',
+    top: '0%',
+    left: 17,
+  },
+  line5: {
+    backgroundColor: '#ffd700',
+    height: '60%',
+    top: '0%',
+    left: 22,
+  },
+  
+  contentContainer: {
+    flex: 1,
+    marginLeft: 30,
+    marginTop: 100, 
+  },
+  
+  titleContainer: {
+    position: 'absolute', 
+    top: 10,
+    left: 0,
+    right: 0, 
+    zIndex: 10, 
+    backgroundColor: '#040726',
+    height: 90,
+    borderWidth: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: '#6976a280',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#e6f0ff',
+    marginTop: 30,
   },
   quoteSection: {
-    top: 90,
-    zIndex: 1,
-    backgroundColor: '#040726',
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    height: 90,
+    marginBottom: 30,
+    position: 'relative', 
   },
+
+  quoteSun: {
+    position: 'absolute',
+    top: 50,
+    marginTop: -20, 
+    width: 30,
+    height: 30,
+    borderRadius: 20,
+    backgroundColor: '#ffd700',
+    shadowColor: '#ffd700',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.9,
+    shadowRadius: 12,
+    elevation: 8,
+    borderWidth: 2,
+    borderColor: '#ffed4e',
+  },
+
   quoteText: {
     fontSize: 24,
     fontWeight: '700',
@@ -409,7 +534,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   skillsContainer: {
-    paddingTop: 100,
+    paddingTop: 20,
     paddingHorizontal: 20,
     paddingBottom: 100,
   },
@@ -442,11 +567,6 @@ const styles = StyleSheet.create({
   levelTitle: {
     fontSize: 13,
     fontWeight: 'bold',
-  },
-  dailyInfo: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    color: '#f47c30',
   },
   skillDescription: {
     fontSize: 14,
@@ -487,25 +607,6 @@ const styles = StyleSheet.create({
     fontSize: 9,
     opacity: 0.8,
     textAlign: 'center',
-  },
-  dailyProgressWrapper: {
-    marginBottom: 8,
-  },
-  dailyProgressHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  dailyProgressLabel: {
-    fontSize: 10,
-    color: '#e6f0ff',
-    opacity: 0.8,
-  },
-  dailyProgressPercentage: {
-    fontSize: 10,
-    color: '#f47c30',
-    fontWeight: '600',
   },
   levelRow: {
     flexDirection: 'row',
@@ -644,18 +745,28 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
   },
-  plusButton: {
+  sun: {
+    backgroundColor: '#FFD700',
+    shadowColor: '#FFD700',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 15,
+    elevation: 10,
     borderRadius: 30,
-    width: 60,
+    width: 70,
     height: 60,
     justifyContent: 'center',
     alignItems: 'center',
-    borderColor: '#040726',
-    borderWidth: 2,
+  },
+  sunCore: {
+    width: 50,
+    height: 50, 
+    borderRadius: 30, 
+    backgroundColor: '#FFED4E',
   },
   plusText: {
     fontSize: 30,
-    color: '#e6f0ff',
+    color: '#ff7e1d',
     fontWeight: 'bold',
     textShadowColor: '#040726',
     textShadowOffset: { width: 0, height: 1 },
